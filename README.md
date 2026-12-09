@@ -1,22 +1,46 @@
-# shop-smart
+# Shop Smart: Purchase Intent Prediction
 
-import warnings; warnings.filterwarnings("ignore")
-import numpy as np, pandas as pd
-import matplotlib.pyplot as plt, seaborn as sns
-import joblib
+Predicts whether an e-commerce browsing session will end in a purchase, so a shop can target high-intent visitors (chat prompts, offers, retargeting) instead of everyone.
 
-from sklearn.model_selection import train_test_split, StratifiedKFold, cross_validate, cross_val_predict, RandomizedSearchCV
-from sklearn.compose import ColumnTransformer
-from sklearn.preprocessing import StandardScaler, OneHotEncoder
-from sklearn.pipeline import Pipeline
-from sklearn.tree import DecisionTreeClassifier, plot_tree
-from sklearn.linear_model import LogisticRegression
-from sklearn.ensemble import RandomForestClassifier
-from xgboost import XGBClassifier
-from sklearn.metrics import (f1_score, precision_score, recall_score, roc_auc_score, average_precision_score,
-                             classification_report, ConfusionMatrixDisplay, RocCurveDisplay,
-                             PrecisionRecallDisplay, precision_recall_curve)
-from sklearn.inspection import permutation_importance
+**Live demo:** _add your Streamlit Community Cloud link here_
 
-sns.set_theme(style="whitegrid")
-RANDOM_STATE = 42
+## Project structure
+```
+shop_smart_complete.ipynb   # full analysis: cleaning, EDA, modelling, tuning, explainability
+shop_smart_ecommerce.csv    # dataset (12,330 sessions, 17 features, target = Revenue)
+app/
+  app.py                    # Streamlit app
+  shop_smart_model.joblib   # trained pipeline + decision threshold
+  requirements.txt
+```
+
+## Approach
+1. Removed 125 duplicate sessions; fixed dtypes (boolean `Weekend`, ID-coded `Region`/`Browser`/etc. treated as categorical)
+2. EDA: class balance (15.6% purchases), seasonality, visitor type, correlations
+3. Leakage-free scikit-learn `Pipeline` (scaling + one-hot encoding inside the pipeline), stratified split
+4. 5-fold stratified CV comparison: Decision Tree, Logistic Regression, Random Forest, XGBoost
+5. `RandomizedSearchCV` on XGBoost, scored on PR-AUC
+6. One-time evaluation on the held-out test set; decision threshold tuned on out-of-fold training predictions
+7. Explainability with permutation importance and SHAP
+
+## Results (held-out test set)
+| Metric | Value |
+|---|---|
+| ROC-AUC | 0.936 |
+| PR-AUC | 0.753 |
+| F1 (threshold 0.5) | 0.67 |
+| F1 (tuned threshold) | 0.69 |
+
+Key drivers: `PageValues` (dominant), month (November converts best), `ExitRates`, `BounceRates`, visitor type.
+
+> Replace these numbers with the ones from your own run of the notebook.
+
+## Run locally
+```bash
+pip install -r app/requirements.txt
+streamlit run app/app.py
+```
+To retrain, run all cells of `shop_smart_complete.ipynb` (needs `seaborn` and `matplotlib` as well); it regenerates `shop_smart_model.joblib`.
+
+## Limitations
+Single dataset, no time-based split, probabilities are not calibrated, and category codes are anonymised.
