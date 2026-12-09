@@ -2,7 +2,7 @@
 
 Predicts whether an e-commerce browsing session will end in a purchase, so a shop can target high-intent visitors (chat prompts, offers, retargeting) instead of everyone.
 
-**Live demo:** _add your Streamlit Community Cloud link here_
+**Live demo:** https://shop-smart-zyqemtyny3beewtak27kv4.streamlit.app/
 
 ## Project structure
 ```
